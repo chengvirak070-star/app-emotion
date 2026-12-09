@@ -62,6 +62,37 @@ streamlit run app.py
 ```
 Don't run both at the same time; they would both try to use the webcam.
 
+## Deploy to a server (Docker)
+Instead of running on your laptop through a tunnel, you can host the Telegram Mini App on a server.
+The `Dockerfile` builds the React UI and runs `server.py` with CPU-only TensorFlow
+(`requirements-server.txt`).
+
+```powershell
+docker build -t emotion-detector .
+docker run -p 8000:8000 -v mood-data:/data `
+  -e TELEGRAM_BOT_TOKEN=<your bot token> -e ALLOWED_TELEGRAM_IDS=<your Telegram id> emotion-detector
+```
+
+On a hosting platform (Render, Railway, Fly.io, a VPS…), deploy this repo as a **Docker** service and set:
+
+| Setting | Value |
+|---|---|
+| `TELEGRAM_BOT_TOKEN` | your bot token (set it as a secret in the host's dashboard, never commit it) |
+| `ALLOWED_TELEGRAM_IDS` | your Telegram user id (comma-separate several) |
+| Persistent disk / volume | mounted at `/data` (holds `mood.db`); without it the log is wiped on every redeploy |
+| Memory | at least **1 GB** RAM (TensorFlow); 512 MB free tiers will crash |
+| Health check path | `/healthz` |
+
+The platform's `PORT` variable is respected. Then in BotFather set the Menu Button URL to the
+service's `https://…` address (the camera only works over HTTPS).
+
+Safety: the image sets `REQUIRE_TELEGRAM_AUTH=1`. Until both `TELEGRAM_BOT_TOKEN` and
+`ALLOWED_TELEGRAM_IDS` are set, every `/api` call is refused (503), so your mood log is never
+public by accident, and only your Telegram account can use it afterwards.
+
+Privacy: when deployed, webcam frames are sent to the server for prediction. They are processed in
+memory and never saved; only labels, confidences and times are stored in `/data/mood.db`.
+
 ## Pages
 | Page | What it does | Requirements |
 |---|---|---|
@@ -115,6 +146,8 @@ charts.py         Mood charts (Plotly)
 config.py         Classes, thresholds, log interval
 test_webcam.py    Webcam check
 notebooks/train_model.ipynb   Colab training notebook
-models/emotion_model.keras    Your trained model (not included)
-data/mood.db                  Created automatically
+models/emotion_model.keras    Trained model (73.6% test accuracy)
+data/mood.db                  Created automatically (not committed; DATA_DIR changes the folder)
+Dockerfile                    Server image (React build + FastAPI, CPU TensorFlow)
+requirements-server.txt       Slim server-only dependencies used by the Dockerfile
 ```

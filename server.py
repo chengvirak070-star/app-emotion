@@ -30,11 +30,30 @@ app = FastAPI(title="Emotion Detector API")
 database.init_db()
 
 
+# On a public server (the Dockerfile sets REQUIRE_TELEGRAM_AUTH=1) the API must never be open to
+# everyone: without a bot token it refuses every /api call, and "local" requests get no free pass.
+REQUIRE_AUTH = os.environ.get("REQUIRE_TELEGRAM_AUTH", "").strip().lower() in {"1", "true", "yes"}
+DEPLOY_READY = telegram_auth.ENABLED and bool(telegram_auth.ALLOWED_IDS)
+if REQUIRE_AUTH and not DEPLOY_READY:
+    print("WARNING: REQUIRE_TELEGRAM_AUTH is on but TELEGRAM_BOT_TOKEN / ALLOWED_TELEGRAM_IDS are not set; "
+          "all /api requests will be refused.", flush=True)
+
+
+@app.get("/healthz")
+def healthz():
+    """Unauthenticated liveness check for hosting platforms (reveals nothing)."""
+    return {"ok": True}
+
+
 @app.middleware("http")
 async def telegram_guard(request: Request, call_next):
     """In Telegram mode, /api is only for your own Telegram account (or this computer directly)."""
+    if REQUIRE_AUTH and not DEPLOY_READY and request.url.path.startswith("/api"):
+        return JSONResponse({"detail": "Server not configured: set TELEGRAM_BOT_TOKEN and ALLOWED_TELEGRAM_IDS."},
+                            status_code=503)
     if telegram_auth.ENABLED and request.url.path.startswith("/api"):
-        local = telegram_auth.is_local_request(request.client.host if request.client else None, request.headers)
+        local = not REQUIRE_AUTH and telegram_auth.is_local_request(
+            request.client.host if request.client else None, request.headers)
         init_data = request.headers.get("x-telegram-init-data") or request.query_params.get("tg", "")
         if not local and telegram_auth.verify_init_data(init_data) is None:
             return JSONResponse({"detail": "Open this app from your Telegram bot."}, status_code=401)

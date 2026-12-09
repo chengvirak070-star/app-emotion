@@ -2,11 +2,14 @@
 
 The class order below MUST match the order used in notebooks/train_model.ipynb.
 """
+import os
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
 MODEL_PATH = BASE_DIR / "models" / "emotion_model.keras"
-DB_PATH = BASE_DIR / "data" / "mood.db"
+# DATA_DIR lets a server keep the mood log on a persistent disk (the Dockerfile uses /data).
+DATA_DIR = Path(os.environ.get("DATA_DIR") or BASE_DIR / "data")
+DB_PATH = DATA_DIR / "mood.db"
 
 # Output order of the CNN (index -> label). Same order as the training notebook.
 CLASSES = ["Angry", "Happy", "Sad", "Surprised", "Neutral"]
