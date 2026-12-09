@@ -1,0 +1,58 @@
+{
+  "test_accuracy": 0.7363892106569585,
+  "classes": [
+    "Angry",
+    "Happy",
+    "Sad",
+    "Surprised",
+    "Neutral"
+  ],
+  "report": {
+    "Angry": {
+      "precision": 0.6379137412236711,
+      "recall": 0.6638830897703549,
+      "f1-score": 0.6506393861892583,
+      "support": 958.0
+    },
+    "Happy": {
+      "precision": 0.9163568773234201,
+      "recall": 0.8337091319052987,
+      "f1-score": 0.8730814639905549,
+      "support": 1774.0
+    },
+    "Sad": {
+      "precision": 0.6393728222996515,
+      "recall": 0.5886126704089816,
+      "f1-score": 0.6129436325678497,
+      "support": 1247.0
+    },
+    "Surprised": {
+      "precision": 0.8331415420023015,
+      "recall": 0.8712394705174489,
+      "f1-score": 0.851764705882353,
+      "support": 831.0
+    },
+    "Neutral": {
+      "precision": 0.6197879858657244,
+      "recall": 0.7112733171127331,
+      "f1-score": 0.6623867069486404,
+      "support": 1233.0
+    },
+    "accuracy": 0.7363892106569585,
+    "macro avg": {
+      "precision": 0.7293145937429537,
+      "recall": 0.7337435359429635,
+      "f1-score": 0.7301631791157313,
+      "support": 6043.0
+    },
+    "weighted avg": {
+      "precision": 0.7431036872162899,
+      "recall": 0.7363892106569585,
+      "f1-score": 0.7382159588212099,
+      "support": 6043.0
+    }
+  },
+  "deepface_accuracy": 0.598,
+  "own_on_deepface_subset": 0.744,
+  "deepface_n": 500
+}

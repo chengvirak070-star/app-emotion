@@ -1,0 +1,23 @@
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Secrets — never commit
+telegram.env
+.env
+kaggle.json
+
+# Local mood data (privacy: personal logs stay on this machine)
+data/*.db
+data/*.db-*
+
+# Node
+web/node_modules/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
