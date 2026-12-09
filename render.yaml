@@ -1,0 +1,22 @@
+# Render Blueprint: one Docker web service that serves the React UI and the API.
+# Render dashboard → New → Blueprint → pick this repo. It asks for the two secret values below.
+services:
+  - type: web
+    name: app-emotion
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    # The server uses ~570 MB once the model is loaded, so the 512 MB plans (Free/Starter) run out of memory.
+    # Standard = 2 GB RAM. Persistent disks also need a paid plan.
+    plan: standard
+    healthCheckPath: /healthz
+    autoDeploy: true
+    disk:
+      name: mood-data
+      mountPath: /data   # mood.db lives here and survives redeploys
+      sizeGB: 1
+    envVars:
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false      # you type it in the Render dashboard; never commit it
+      - key: ALLOWED_TELEGRAM_IDS
+        sync: false

@@ -34,8 +34,8 @@ COPY models/ ./models/
 COPY --from=web /web/dist ./web/dist
 
 # The mood log (SQLite) lives here: mount a persistent volume/disk at /data.
-RUN mkdir -p /data && useradd --create-home appuser && chown -R appuser /data /app
-USER appuser
+# Runs as the image's default user so platform-mounted disks (e.g. Render) are always writable.
+RUN mkdir -p /data
 VOLUME ["/data"]
 
 EXPOSE 8000

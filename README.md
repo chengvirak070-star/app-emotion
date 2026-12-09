@@ -73,14 +73,17 @@ docker run -p 8000:8000 -v mood-data:/data `
   -e TELEGRAM_BOT_TOKEN=<your bot token> -e ALLOWED_TELEGRAM_IDS=<your Telegram id> emotion-detector
 ```
 
-On a hosting platform (Render, Railway, Fly.io, a VPS…), deploy this repo as a **Docker** service and set:
+**Render:** New → Blueprint → pick this repo; `render.yaml` sets up everything below and asks for the
+two secrets.
+
+On another hosting platform (Railway, Fly.io, a VPS…), deploy this repo as a **Docker** service and set:
 
 | Setting | Value |
 |---|---|
 | `TELEGRAM_BOT_TOKEN` | your bot token (set it as a secret in the host's dashboard, never commit it) |
 | `ALLOWED_TELEGRAM_IDS` | your Telegram user id (comma-separate several) |
 | Persistent disk / volume | mounted at `/data` (holds `mood.db`); without it the log is wiped on every redeploy |
-| Memory | at least **1 GB** RAM (TensorFlow); 512 MB free tiers will crash |
+| Memory | at least **1 GB** RAM: the server uses ~570 MB once the model is loaded, so 512 MB plans run out |
 | Health check path | `/healthz` |
 
 The platform's `PORT` variable is respected. Then in BotFather set the Menu Button URL to the
@@ -150,4 +153,5 @@ models/emotion_model.keras    Trained model (73.6% test accuracy)
 data/mood.db                  Created automatically (not committed; DATA_DIR changes the folder)
 Dockerfile                    Server image (React build + FastAPI, CPU TensorFlow)
 requirements-server.txt       Slim server-only dependencies used by the Dockerfile
+render.yaml                   Render Blueprint (Docker service + /data disk + secrets)
 ```
