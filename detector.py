@@ -44,7 +44,11 @@ class FaceFinder:
     def __init__(self, min_confidence: float = config.MIN_DETECTION_CONFIDENCE):
         self.backend = "haar"
         self._mp = None
+        # FACE_DETECTOR=haar skips MediaPipe entirely (it also imports TensorFlow, ~400 MB, when installed).
+        skip_mp = os.environ.get("FACE_DETECTOR", "").strip().lower() == "haar"
         try:
+            if skip_mp:
+                raise ImportError("FACE_DETECTOR=haar")
             import mediapipe as mp  # noqa: WPS433
 
             solutions = getattr(mp, "solutions", None)
@@ -94,26 +98,68 @@ def preprocess_face(frame_bgr: np.ndarray, box: tuple[int, int, int, int]) -> np
 
 
 # --------------------------------------------------------------------------- detector
-class EmotionDetector:
-    def __init__(self, model_path=config.MODEL_PATH):
+class _LiteModel:
+    """Runs models/emotion_model.tflite with LiteRT: same outputs as Keras, a fraction of the memory."""
+
+    def __init__(self, path):
+        from ai_edge_litert.interpreter import Interpreter  # noqa: WPS433
+
+        self.interp = Interpreter(model_path=str(path), num_threads=1)
+        self.interp.allocate_tensors()
+        self.inp = self.interp.get_input_details()[0]["index"]
+        out = self.interp.get_output_details()[0]
+        self.out = out["index"]
+        self.n_out = int(out["shape"][-1])
+
+    def predict(self, face: np.ndarray) -> np.ndarray:
+        self.interp.set_tensor(self.inp, face.astype("float32", copy=False))
+        self.interp.invoke()
+        return self.interp.get_tensor(self.out)[0].copy()
+
+
+class _KerasModel:
+    def __init__(self, path):
         import tensorflow as tf  # imported here so the rest of the app loads fast
 
-        self.model = tf.keras.models.load_model(model_path, compile=False)
-        n_out = self.model.output_shape[-1]
-        if n_out != len(config.CLASSES):
+        self.model = tf.keras.models.load_model(path, compile=False)
+        self.n_out = int(self.model.output_shape[-1])
+
+    def predict(self, face: np.ndarray) -> np.ndarray:
+        return np.asarray(self.model.predict_on_batch(face))[0]
+
+
+def load_model(backend: str | None = None):
+    """backend: "tflite", "keras" or None (env EMOTION_BACKEND, else LiteRT when the .tflite file exists)."""
+    backend = (backend or os.environ.get("EMOTION_BACKEND", "")).strip().lower()
+    if backend != "keras" and config.TFLITE_PATH.exists():
+        try:
+            return _LiteModel(config.TFLITE_PATH)
+        except ImportError:
+            if backend == "tflite":
+                raise
+    if backend == "tflite":
+        raise FileNotFoundError(f"{config.TFLITE_PATH} not found: run convert_to_tflite.py")
+    return _KerasModel(config.MODEL_PATH)
+
+
+class EmotionDetector:
+    def __init__(self, backend: str | None = None):
+        self.model = load_model(backend)
+        self.backend = "tflite" if isinstance(self.model, _LiteModel) else "keras"
+        if self.model.n_out != len(config.CLASSES):
             raise ValueError(
-                f"Model has {n_out} outputs but config.CLASSES has {len(config.CLASSES)} labels."
+                f"Model has {self.model.n_out} outputs but config.CLASSES has {len(config.CLASSES)} labels."
             )
         self.faces = FaceFinder()
         self.history: deque[np.ndarray] = deque(maxlen=config.SMOOTHING_WINDOW)
         # Warm-up call so the first real frame is not slow.
-        self.model.predict_on_batch(np.zeros((1, config.IMG_SIZE, config.IMG_SIZE, 1), "float32"))
+        self.model.predict(np.zeros((1, config.IMG_SIZE, config.IMG_SIZE, 1), "float32"))
 
     def reset(self) -> None:
         self.history.clear()
 
     def predict_raw(self, face: np.ndarray) -> np.ndarray:
-        return np.asarray(self.model.predict_on_batch(face))[0]
+        return self.model.predict(face)
 
     def process(self, frame_bgr: np.ndarray) -> Prediction:
         box = self.faces.find(frame_bgr)

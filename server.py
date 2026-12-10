@@ -70,8 +70,8 @@ CM_PNG = config.MODEL_PATH.parent / "confusion_matrix.png"
 def get_detector():
     global _detector
     if _detector is None:
-        if not config.MODEL_PATH.exists():
-            raise HTTPException(503, "Model not found: put emotion_model.keras in the models/ folder.")
+        if not config.model_available():
+            raise HTTPException(503, "Model not found: put emotion_model.keras (or .tflite) in the models/ folder.")
         from detector import EmotionDetector
 
         _detector = EmotionDetector()
@@ -86,12 +86,13 @@ def records(df: pd.DataFrame) -> list[dict]:
 @app.get("/api/status")
 def status():
     return {
-        "model_found": config.MODEL_PATH.exists(),
+        "model_found": config.model_available(),
         "classes": config.CLASSES,
         "colors": config.EMOTION_COLORS,
         "log_interval": config.LOG_INTERVAL_SECONDS,
         "smoothing_window": config.SMOOTHING_WINDOW,
         "face_backend": _detector.faces.backend if _detector else None,
+        "model_backend": _detector.backend if _detector else None,
         "telegram_mode": telegram_auth.ENABLED,
     }
 
@@ -209,7 +210,7 @@ def daily():
 @app.get("/api/model")
 def model_info():
     metrics = json.loads(METRICS.read_text()) if METRICS.exists() else None
-    return {"model_found": config.MODEL_PATH.exists(), "classes": config.CLASSES,
+    return {"model_found": config.model_available(), "classes": config.CLASSES,
             "metrics": metrics, "has_confusion_matrix": CM_PNG.exists()}
 
 

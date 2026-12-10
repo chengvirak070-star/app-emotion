@@ -7,9 +7,15 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
 MODEL_PATH = BASE_DIR / "models" / "emotion_model.keras"
+# Same model converted for LiteRT (convert_to_tflite.py). Used when present: much less memory than TensorFlow.
+TFLITE_PATH = BASE_DIR / "models" / "emotion_model.tflite"
 # DATA_DIR lets a server keep the mood log on a persistent disk (the Dockerfile uses /data).
 DATA_DIR = Path(os.environ.get("DATA_DIR") or BASE_DIR / "data")
 DB_PATH = DATA_DIR / "mood.db"
+
+
+def model_available() -> bool:
+    return MODEL_PATH.exists() or TFLITE_PATH.exists()
 
 # Output order of the CNN (index -> label). Same order as the training notebook.
 CLASSES = ["Angry", "Happy", "Sad", "Surprised", "Neutral"]

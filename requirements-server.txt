@@ -1,7 +1,7 @@
 # Server-only dependencies for deploying the React/Telegram app (server.py) on Linux.
-# Smaller than requirements.txt: no Streamlit, Plotly, MediaPipe or scikit-learn,
-# CPU-only TensorFlow and headless OpenCV (no GUI libraries needed on a server).
-tensorflow-cpu>=2.19,<2.23
+# No TensorFlow: the model runs as models/emotion_model.tflite with LiteRT (~260 MB server RAM instead of ~570 MB).
+# Also no Streamlit, Plotly, MediaPipe or scikit-learn, and headless OpenCV (no GUI libraries on a server).
+ai-edge-litert>=2.4,<3
 opencv-python-headless>=4.8
 numpy>=1.26
 pandas>=2.0

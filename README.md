@@ -64,8 +64,10 @@ Don't run both at the same time; they would both try to use the webcam.
 
 ## Deploy to a server (Docker)
 Instead of running on your laptop through a tunnel, you can host the Telegram Mini App on a server.
-The `Dockerfile` builds the React UI and runs `server.py` with CPU-only TensorFlow
-(`requirements-server.txt`).
+The `Dockerfile` builds the React UI and runs `server.py` without TensorFlow: the model runs as
+`models/emotion_model.tflite` with LiteRT (`requirements-server.txt`). It gives the same predictions as
+the `.keras` model (checked on 3,000 inputs: same top emotion every time, probabilities within 0.000001)
+and the server needs ~260 MB RAM instead of ~570 MB. After retraining, run `python convert_to_tflite.py`.
 
 ```powershell
 docker build -t emotion-detector .
@@ -83,7 +85,7 @@ On another hosting platform (Railway, Fly.io, a VPS…), deploy this repo as a *
 | `TELEGRAM_BOT_TOKEN` | your bot token (set it as a secret in the host's dashboard, never commit it) |
 | `ALLOWED_TELEGRAM_IDS` | your Telegram user id (comma-separate several) |
 | Persistent disk / volume | mounted at `/data` (holds `mood.db`); without it the log is wiped on every redeploy |
-| Memory | at least **1 GB** RAM: the server uses ~570 MB once the model is loaded, so 512 MB plans run out |
+| Memory | 512 MB is enough (the server uses ~260 MB); on Render that is the Starter plan |
 | Health check path | `/healthz` |
 
 The platform's `PORT` variable is respected. Then in BotFather set the Menu Button URL to the
@@ -150,8 +152,9 @@ config.py         Classes, thresholds, log interval
 test_webcam.py    Webcam check
 notebooks/train_model.ipynb   Colab training notebook
 models/emotion_model.keras    Trained model (73.6% test accuracy)
+models/emotion_model.tflite   Same model for LiteRT (made by convert_to_tflite.py); used when present
 data/mood.db                  Created automatically (not committed; DATA_DIR changes the folder)
-Dockerfile                    Server image (React build + FastAPI, CPU TensorFlow)
+Dockerfile                    Server image (React build + FastAPI + LiteRT, no TensorFlow)
 requirements-server.txt       Slim server-only dependencies used by the Dockerfile
 render.yaml                   Render Blueprint (Docker service + /data disk + secrets)
 ```

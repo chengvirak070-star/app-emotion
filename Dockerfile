@@ -1,4 +1,5 @@
-# Emotion Detector: FastAPI backend + prebuilt React UI (web/dist).
+# Emotion Detector: FastAPI backend + React UI. The CNN runs with LiteRT (models/emotion_model.tflite),
+# so the image has no TensorFlow and the server needs ~260 MB RAM.
 # Build:  docker build -t emotion-detector .
 # Run:    docker run -p 8000:8000 -v mood-data:/data -e TELEGRAM_BOT_TOKEN=... -e ALLOWED_TELEGRAM_IDS=... emotion-detector
 
@@ -15,8 +16,8 @@ FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    TF_ENABLE_ONEDNN_OPTS=0 \
-    TF_CPP_MIN_LOG_LEVEL=2 \
+    EMOTION_BACKEND=tflite \
+    FACE_DETECTOR=haar \
     DATA_DIR=/data \
     REQUIRE_TELEGRAM_AUTH=1 \
     PORT=8000
@@ -30,7 +31,8 @@ COPY requirements-server.txt .
 RUN pip install --no-cache-dir -r requirements-server.txt
 
 COPY config.py database.py detector.py server.py telegram_auth.py ./
-COPY models/ ./models/
+# Only the files the server reads (the 21 MB .keras training file is not needed here).
+COPY models/emotion_model.tflite models/metrics.json models/confusion_matrix.png ./models/
 COPY --from=web /web/dist ./web/dist
 
 # The mood log (SQLite) lives here: mount a persistent volume/disk at /data.

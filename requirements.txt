@@ -1,4 +1,5 @@
 tensorflow>=2.16
+ai-edge-litert>=2.4   # runs models/emotion_model.tflite (lighter than TensorFlow)
 opencv-python>=4.8
 mediapipe>=0.10
 streamlit>=1.36
